@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": {
+    "deploymentEnabled": {
+      "feat/github-repository-operations-center-readonly-20261121": false,
+      "feat/account-portal-auth-separation-preview-20261121": false
+    }
+  }
+}

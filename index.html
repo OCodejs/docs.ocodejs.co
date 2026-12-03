@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#07090d">
+<meta name="ocodejs-autorun-api" content="https://ocodejs-autorun-control-staging.ocodejs-df1.workers.dev">
 <meta name="description" content="OCodeJS Server Control Center — dashboard staging cho services, AI agents, API, authentication, MCP, logs và tài liệu.">
-<link rel="canonical" href="https://ocodejs.co/">
+<link rel="canonical" href="https://ocodejs.co/"><link rel="stylesheet" href="./ecosystem/shared/modules/design-tokens.css"><link rel="stylesheet" href="./ecosystem/shared/modules/shared-ui.css">
 <title>OCodeJS Server — Control Center</title>
 <style>
 :root{color-scheme:dark;--bg:#07090d;--side:#090c12;--panel:#0d1119;--panel2:#111722;--line:#202938;--text:#eef2f8;--muted:#8390a3;--blue:#7194ff;--cyan:#6dd6dc;--green:#63d6a2;--amber:#f2bd68;--red:#f07f86;--mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace}
@@ -15,12 +16,11 @@
 </style>
   <link rel="stylesheet" href="./ocodejs-design-system.css?v=1.0.0">
   <link rel="stylesheet" href="./ocodejs-pages-theme.css?v=2.0.0">
+  <!-- Vercel Web Analytics -->
   <script>
     window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
   </script>
   <script defer src="/_vercel/insights/script.js"></script>
-  <!-- Vercel Web Analytics -->
-  <script defer src="https://cdn.vercel-insights.com/v1/script.js"></script>
 </head>
 <body>
 <div class="app">
@@ -31,7 +31,7 @@
  <div class="side-bottom"><div class="connection"><small>ENVIRONMENT</small><strong>Cloudflare · staging API</strong><span class="demo-pill">● STAGING</span></div></div>
 </aside>
 <main class="main">
- <header class="topbar"><div class="top-actions"><button class="mobile-menu" id="mobileMenu" type="button" aria-label="Mở menu điều hướng" aria-controls="sidebar" aria-expanded="false"><span aria-hidden="true">☰</span></button><div class="crumb">OCodeJS / <b id="crumb">Server Dashboard</b></div></div><div class="top-actions"><input class="search" id="globalSearch" placeholder="Tìm trong trang hiện tại..." aria-label="Tìm kiếm"><div class="avatar" title="Preview">OC</div></div></header>
+ <header class="topbar"><div class="top-actions"><button class="mobile-menu" id="mobileMenu" type="button" aria-label="Mở menu điều hướng" aria-controls="sidebar" aria-expanded="false"><span aria-hidden="true">☰</span></button><div class="crumb">OCodeJS / <b id="crumb">Server Dashboard</b></div></div><div class="top-actions"><input class="search" id="globalSearch" placeholder="Tìm trong trang hiện tại..." aria-label="Tìm kiếm"><a class="avatar" href="https://github.com/OCodejs/mcp.auth.ocodejs" target="_blank" rel="noopener noreferrer" title="Account service source — sign-in not verified" aria-label="Account service status">OC</a></div></header>
  <div class="content" id="view"></div>
 </main>
 </div>
@@ -39,7 +39,7 @@
 <div class="modal-backdrop" id="modal"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal-head"><strong id="modalTitle">Thêm kết nối</strong><button class="close" id="closeModal" aria-label="Đóng">×</button></div><form id="connectionForm"><div class="form-grid"><div class="field full"><label for="connName">Tên kết nối</label><input id="connName" required placeholder="Ví dụ: Local MCP"></div><div class="field"><label for="connType">Loại kết nối</label><select id="connType"><option>MCP Server</option><option>AI Provider</option><option>API Service</option></select></div><div class="field"><label for="connUrl">Endpoint URL</label><input id="connUrl" type="url" placeholder="https://..."></div><div class="field full"><label for="connNote">Ghi chú</label><textarea id="connNote" placeholder="Mô tả mục đích kết nối (không nhập token hoặc secret)"></textarea></div></div><p style="font-size:9px;color:#8c9ab0;line-height:1.7">Bản preview chỉ lưu trạng thái tạm trong trình duyệt hiện tại. Chưa gửi dữ liệu tới máy chủ.</p><div class="modal-actions"><button type="button" class="btn ghost" id="cancelModal">Hủy</button><button class="btn" type="submit">Thêm vào bản preview</button></div></form></section></div>
 <script>
 const viewRoot=document.getElementById('view');
-const names={overview:'Server Dashboard',agents:'AI Agents',api:'API Gateway',auth:'Authentication',mcp:'MCP Server',console:'Developer Console',docs:'Documentation','service-registry':'Service Registry',providers:'Provider Registry',runtime:'AI Runtime'};
+const names={overview:'Server Dashboard',agents:'AI Agents',api:'API Gateway',auth:'Authentication',mcp:'MCP Server',console:'Developer Console',docs:'Documentation','service-registry':'Service Registry',providers:'Provider Registry',runtime:'AI Runtime',business:'OCodeJS Business'};
 const navigationRegistry=[
  {id:'overview',label:'Server Dashboard',icon:'▦',group:'WORKSPACE'},
  {id:'agents',label:'AI Agents',icon:'✳',group:'WORKSPACE'},
@@ -50,7 +50,8 @@ const navigationRegistry=[
  {id:'docs',label:'Documentation',icon:'▧',group:'WORKSPACE'},
  {id:'service-registry',label:'Service Registry',icon:'◉',group:'PLATFORM'},
  {id:'providers',label:'Provider Registry',icon:'◈',group:'PLATFORM'},
- {id:'runtime',label:'AI Runtime',icon:'✳',group:'PLATFORM'}
+ {id:'runtime',label:'AI Runtime',icon:'✳',group:'PLATFORM'},
+ {id:'business',label:'Business Projects & Articles',icon:'▣',group:'BUSINESS'}
 ];
 let current='overview',connections=[];
 let dashboardRequestSequence=0;
@@ -204,36 +205,31 @@ async function refreshProviders(){
 function runtimeView(){return header('AI PLATFORM / 09','AI Runtime','Theo dõi readiness của inference, provider và run store. Không thực thi agent từ màn hình này.','<button class="btn ghost" id="refreshRuntime" type="button">↻ Refresh</button>')+'<div class="notice">Safety gate: inference và agent execution tiếp tục bị khóa cho đến khi provider, run store, quota, authentication và approval controls được cấu hình.</div>'+panel('RUNTIME READINESS','<div id="runtimeReadiness" class="panel-body service-list"><div class="empty">Đang kiểm tra runtime…</div></div>')+'<div style="height:14px"></div>'+panel('EXECUTION POLICY','<div class="panel-body service-list"><div class="service"><div><b>Model inference</b><small>Không có yêu cầu inference được thực thi</small></div><span class="state off">DISABLED</span></div><div class="service"><div><b>Agent execution</b><small>Agent definitions ở trạng thái draft</small></div><span class="state off">DISABLED</span></div><div class="service"><div><b>Human approval</b><small>Yêu cầu phê duyệt rõ ràng trước khi bật</small></div><span class="state warn">REQUIRED</span></div></div>')+'<p id="runtimeCheckedAt" class="stat-foot" role="status" aria-live="polite"></p>'}
 async function refreshRuntime(){const target=document.getElementById('runtimeReadiness'),button=document.getElementById('refreshRuntime');if(!target)return;if(button){button.disabled=true;button.textContent='… Checking';}try{const response=await fetch(CONTROL_API_BASE+'/runtime/status',{method:'GET',cache:'no-store',headers:{Accept:'application/json'}});if(!response.ok)throw new Error('HTTP '+response.status);const body=await response.json();const runtime=body.runtime;if(!runtime)throw new Error('Runtime status schema không hợp lệ');const rows=[['Runtime state',String(runtime.state).toUpperCase().replaceAll('_',' '),runtime.state==='healthy'?'ok':'off'],['Selected provider',String(runtime.provider?.id||'None'),runtime.provider?.state==='healthy'?'ok':'off'],['Catalogued providers',(runtime.cataloguedProviders||[]).join(', ')||'None','off'],['Configured providers',(runtime.configuredProviders||[]).join(', ')||'None','off'],['Run store',String(runtime.runStore?.state||'unknown').toUpperCase().replaceAll('_',' '),'off'],['Run lifecycle',String(runtime.runLifecycle||'unknown').toUpperCase(),'off'],['Inference',runtime.inferenceEnabled?'ENABLED':'DISABLED',runtime.inferenceEnabled?'warn':'off'],['Agent execution',runtime.executionEnabled?'ENABLED':'DISABLED',runtime.executionEnabled?'warn':'off'],['Approval required',runtime.approvalRequired?'YES':'NO',runtime.approvalRequired?'warn':'off']];target.innerHTML=rows.map(row=>'<div class="service"><div><b>'+escapeHtml(row[0])+'</b></div><span class="state '+row[2]+'">'+escapeHtml(row[1])+'</span></div>').join('')+'<p style="font-size:10px;color:var(--muted);line-height:1.7;margin-top:12px">'+escapeHtml(runtime.reason||'No additional runtime note.')+'</p>';const checked=document.getElementById('runtimeCheckedAt');if(checked)checked.textContent='Checked: '+new Date(body.checkedAt||Date.now()).toLocaleString('vi-VN')+' · Request ID: '+String(body.requestId||'not supplied');}catch(error){target.innerHTML='<div class="empty">Không thể tải runtime readiness: '+escapeHtml(error.message)+'</div>';}finally{if(button){button.disabled=false;button.textContent='↻ Refresh';}}}
 function apiView(){return header('NETWORK / 02','API Gateway','Các route Control API hiện đã triển khai trên Cloudflare Workers staging.')+'<div class="notice">Các route bên dưới là API đọc dữ liệu đã có trên staging. Agent và Provider Registry đã có GET-only; Auth, MCP mutation và Agent Run APIs vẫn chưa được triển khai.</div>'+panel('ENDPOINT CATALOG','<div class="table-wrap"><table class="table"><thead><tr><th>Method</th><th>Endpoint</th><th>Mô tả</th><th>Availability</th></tr></thead><tbody>'+endpoints.map(e=>'<tr><td><span class="method '+(e[0]==='POST'?'post':e[0]==='DELETE'?'delete':'')+'">'+e[0]+'</span></td><td class="api-path">'+e[1]+'</td><td>'+e[2]+'</td><td><span class="state off">'+e[3]+'</span></td></tr>').join('')+'</tbody></table></div>','<small>11 ROUTES</small>')+'<div style="height:14px"></div><div class="grid cards"><article class="panel tile"><h3>Authentication</h3><p>Bearer token hoặc session cookie; cần triển khai middleware và policy.</p><span class="tag">DESIGN REQUIRED</span></article><article class="panel tile"><h3>Rate limiting</h3><p>Giới hạn theo API key, user hoặc client ID; cấu hình Redis/edge storage.</p><span class="tag">DESIGN REQUIRED</span></article><article class="panel tile"><h3>Observability</h3><p>Request ID, structured logs, latency và error metrics.</p><span class="tag">DESIGN REQUIRED</span></article></div>'}
-function authView(){return header('IDENTITY / 03','Authentication','Theo dõi riêng Account Portal và dịch vụ GitHub OAuth dành cho OCodeJS CLI.')+
-'<div class="notice">ĐĂNG NHẬP TẠM KHÓA — Cloudflare Preview build đã thành công, nhưng chưa có PostgreSQL riêng và OAuth secrets; health endpoint chưa được xác minh. Không gửi mật khẩu, token hoặc OAuth secret tại trang này.</div>'+
-'<div class="grid cols"><section class="panel"><div class="panel-head"><strong>ACCOUNT SIGN IN</strong><span class="state off">NOT READY</span></div><div class="panel-body"><div class="field"><label>Email address</label><input disabled placeholder="you@example.com"></div><div class="field" style="margin-top:12px"><label>Password</label><input disabled type="password" placeholder="••••••••••"></div><button class="btn" disabled style="width:100%;margin-top:16px;opacity:.45">Đăng nhập · chờ Auth.js Preview</button><div style="display:flex;gap:8px;margin-top:12px"><button class="btn ghost" disabled style="flex:1;opacity:.45">Continue with GitHub</button><button class="btn ghost" disabled style="flex:1;opacity:.45">Continue with Google</button></div><p style="font-size:9px;color:var(--muted);line-height:1.7;margin-top:14px">Không kết nối form này với CLI PAT/OAuth. Hai hệ thống có mục đích và session riêng.</p></div></section>'+
-'<section class="panel"><div class="panel-head"><strong>AUTH SERVICE HEALTH</strong><button class="btn ghost" id="refreshAuth" type="button">↻ Refresh</button></div><div class="panel-body service-list"><div class="service"><div><b>Account Portal · Auth.js</b><small id="accountAuthDetail">Backend chưa được triển khai</small></div><span class="state off" id="accountAuthStatus">NOT CONFIGURED</span></div><div class="service"><div><b>OCodeJS CLI · GitHub OAuth/PAT</b><small id="cliAuthDetail">Đang kiểm tra health endpoint…</small></div><span class="state off" id="cliAuthStatus">CHECKING</span></div><p id="authCheckedAt" style="font-size:9px;color:var(--muted);line-height:1.7">Health status được lấy từ Control API staging.</p></div></section></div>'}
+function authView(){return header('IDENTITY / 03','Authentication','Account Portal Auth.js là ứng dụng riêng; GitHub Pages chỉ hiển thị ranh giới tích hợp.')+
+'<div class="notice">TÁCH BIỆT ỨNG DỤNG — GitHub Pages không thu thập mật khẩu, không xử lý OAuth callback và không lưu session. Account Portal chạy riêng trong repository OCodejs/mcp.auth.ocodejs. Không bật đăng nhập cho đến khi Preview của mainline được xác minh end-to-end.</div>'+
+'<div class="grid cols"><section class="panel"><div class="panel-head"><strong>ACCOUNT PORTAL · AUTH.JS</strong><span class="state off">PREVIEW NOT VERIFIED</span></div><div class="panel-body"><div class="service"><div><b>Canonical source</b><small><a href="https://github.com/OCodejs/mcp.auth.ocodejs" target="_blank" rel="noopener noreferrer">OCodejs/mcp.auth.ocodejs ↗</a></small></div><span class="state off">SEPARATE APP</span></div><div class="service"><div><b>Vercel Preview</b><small>Project mcp-auth-ocodejs · bản READY gần nhất thuộc nhánh cũ feat/auth-platform-phase1-security-audit (bd52ef0), chưa phải Preview mới của main.</small><small><a href="https://mcp-auth-ocodejs-fha05e4qc-ocode-jss.vercel.app" target="_blank" rel="noopener noreferrer">Mở Preview gần nhất (SSO-protected) ↗</a></small></div><span class="state off">STALE</span></div><div class="service"><div><b>Preview readiness</b><small>Main hiện có sai khác package manifest / lockfile. Database, OAuth callbacks, session persistence và logout chưa được xác minh end-to-end.</small></div><span class="state off">BLOCKED</span></div><p style="font-size:9px;color:var(--muted);line-height:1.7;margin-top:14px">Không đặt form đăng nhập trên GitHub Pages. Chỉ chuyển người dùng sang Auth Portal sau khi có Preview hostname mới và toàn bộ kiểm thử xác thực đạt.</p></div></section>'+
+'<section class="panel"><div class="panel-head"><strong>SERVICE BOUNDARIES</strong><button class="btn ghost" id="refreshAuth" type="button">↻ Refresh CLI status</button></div><div class="panel-body service-list"><div class="service"><div><b>Account Portal · Auth.js</b><small id="accountAuthDetail">Ứng dụng Vercel riêng; Pages không proxy Auth.js health.</small></div><span class="state off" id="accountAuthStatus">NOT VERIFIED</span></div><div class="service"><div><b>OCodeJS CLI · GitHub OAuth/PAT</b><small id="cliAuthDetail">Đang kiểm tra health endpoint…</small></div><span class="state off" id="cliAuthStatus">CHECKING</span></div><p id="authCheckedAt" style="font-size:9px;color:var(--muted);line-height:1.7">Chỉ trạng thái CLI được lấy từ Control API staging; không suy diễn Auth.js health từ registry.</p></div></section></div>'}
 async function refreshAuthReadiness(){
  const button=document.getElementById('refreshAuth');
  if(button)button.onclick=refreshAuthReadiness;
  const setText=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value;};
  const setState=(id,state)=>{const el=document.getElementById(id);if(!el)return;el.textContent=state.toUpperCase().replace('_',' ');el.className='state '+(state==='healthy'?'ok':state==='degraded'?'warn':'off');};
+ setState('accountAuthStatus','not_verified');
+ setText('accountAuthDetail','Auth.js chạy riêng; Pages không gọi /api/health và không dùng CLI registry làm bằng chứng đăng nhập.');
  if(button){button.disabled=true;button.textContent='… Checking';}
  try{
-  const options={method:'GET',cache:'no-store',headers:{'Accept':'application/json'}};
-  const [identityResponse,cliResponse]=await Promise.all([
-   fetch(CONTROL_API_BASE+'/services/identity',options),
-   fetch(CONTROL_API_BASE+'/services/cli-auth',options)
-  ]);
-  if(!identityResponse.ok||!cliResponse.ok)throw new Error('HTTP '+identityResponse.status+'/'+cliResponse.status);
-  const [identity,cli]=await Promise.all([identityResponse.json(),cliResponse.json()]);
-  setState('accountAuthStatus',identity.service.state);
-  setText('accountAuthDetail',identity.service.description);
+  const response=await fetch(CONTROL_API_BASE+'/services/cli-auth',{method:'GET',cache:'no-store',headers:{'Accept':'application/json'}});
+  if(!response.ok)throw new Error('HTTP '+response.status);
+  const cli=await response.json();
+  if(!cli.service)throw new Error('CLI Auth registry response không hợp lệ');
   setState('cliAuthStatus',cli.service.state);
   setText('cliAuthDetail',cli.service.description);
-  setText('authCheckedAt','Last checked: '+new Date(cli.service.checkedAt||Date.now()).toLocaleString('vi-VN'));
+  setText('authCheckedAt','CLI Auth checked: '+new Date(cli.service.checkedAt||Date.now()).toLocaleString('vi-VN')+' · Account Portal remains NOT VERIFIED.');
  }catch(error){
-  setState('accountAuthStatus','not_configured');
-  setText('accountAuthDetail','Auth.js Preview chưa được xác minh.');
   setState('cliAuthStatus','unknown');
-  setText('cliAuthDetail','Không lấy được trạng thái từ Control API.');
-  setText('authCheckedAt','Lỗi kiểm tra: '+(error&&error.message?error.message:'network error'));
- }finally{if(button){button.disabled=false;button.textContent='↻ Refresh';}}
+  setText('cliAuthDetail','Không lấy được trạng thái CLI từ Control API.');
+  setText('authCheckedAt','CLI Auth check failed: '+(error&&error.message?error.message:'network error')+' · Account Portal remains NOT VERIFIED.');
+ }finally{if(button){button.disabled=false;button.textContent='↻ Refresh CLI status';}}
 }
 function mcpView(){return header('CONNECTIVITY / 04','MCP Server','MCP staging endpoint đã được triển khai riêng; kiểm tra handshake và danh sách connection qua Control API.', '<button class="btn ghost" id="refreshMcpConnections" type="button">↻ Refresh registry</button>')+
 panel('STAGING MCP ENDPOINT','<div class="panel-body"><div class="service"><div><b>OCode.js Control Center MCP</b><small><code>https://ocodejs-mcp-staging.huynhthuongg2505-f9b.workers.dev/mcp</code></small></div><span class="state warn" id="mcpStatus">HANDSHAKE PENDING</span></div><div class="filters" style="margin-top:15px"><button class="active" id="mcpInitialize">▶ Initialize</button><button id="mcpTools">Tools / List</button></div><pre id="mcpResult" style="white-space:pre-wrap;overflow-wrap:anywhere;background:#080d14;border:1px solid #293548;padding:12px;color:#aebbd0;font-size:10px;line-height:1.7;margin:14px 0 0">Chưa chạy handshake trực tiếp từ trình duyệt.</pre></div>','<small>ISOLATED STAGING</small>')+
@@ -256,8 +252,9 @@ async function refreshMcpConnections(){
  }finally{if(button){button.disabled=false;button.textContent='↻ Refresh registry';}}
 }
 function consoleView(){return header('OBSERVABILITY / 05','Developer Console','Logs, monitoring và integrations. Chưa có telemetry pipeline hoặc log stream kết nối.')+'<div class="notice">Không có log hệ thống thật được truy xuất. Dòng bên dưới là event trạng thái của giao diện preview.</div><div class="grid stats"><div class="stat"><div class="stat-top">Error rate</div><div class="stat-value">N/A</div><div class="stat-foot">No telemetry source</div></div><div class="stat"><div class="stat-top">P95 latency</div><div class="stat-value">N/A</div><div class="stat-foot">No request metrics</div></div><div class="stat"><div class="stat-top">Events</div><div class="stat-value">03</div><div class="stat-foot">Local preview events</div></div><div class="stat"><div class="stat-top">Integrations</div><div class="stat-value">0</div><div class="stat-foot">Not configured</div></div></div><div class="grid cols">'+panel('PREVIEW EVENT LOG','<div class="panel-body"><div class="log"><span>LOCAL</span><code>INFO</code><span>Control Center interface mounted</span></div><div class="log"><span>LOCAL</span><code>INFO</code><span>API catalog rendered</span></div><div class="log"><span>LOCAL</span><code>WARN</code><span>Backend telemetry adapter not configured</span></div><div class="log"><span>LOCAL</span><code>WARN</code><span>Authentication provider unavailable</span></div></div>','<small>LOCAL ONLY</small>')+panel('INTEGRATIONS','<div class="panel-body service-list">'+[['GitHub','Repository & CI status'],['Cloudflare','Workers / Pages'],['Vercel','Preview deployments'],['OpenTelemetry','Logs · metrics · traces'],['PostgreSQL / Redis','Persistence & cache']].map(x=>'<div class="service"><div><b>'+x[0]+'</b><small>'+x[1]+'</small></div><span class="state off">NOT CONNECTED</span></div>').join('')+'</div>')+'</div>'}
+function businessView(){return header('BUSINESS / 07','OCodeJS Business','Bài viết và danh mục dự án được đồng bộ từ OCodejs/OCODEJS qua Draft PR.')+'<div class="notice">Nguồn dữ liệu gốc: OCodejs/OCODEJS. Nội dung chỉ được hiển thị sau khi bản đồng bộ được review và merge.</div><div class="panel"><div class="panel-head"><strong>BUSINESS CONTENT CATALOG</strong><small>REVIEWED SOURCE SNAPSHOT</small></div><div class="panel-body"><p>Danh mục bài viết, dự án và metadata doanh nghiệp được lưu trong business-sync/.</p><a class="btn" href="business/">MỞ BUSINESS CATALOG ↗</a></div></div>';}
 function docsView(){const docs=[['Getting Started','Tổng quan kiến trúc, yêu cầu runtime và cách khởi tạo môi trường.','/docs/getting-started'],['Server Architecture','Control plane, API layer, agent runtime và service adapters.','/docs/architecture'],['API Reference','Quy ước endpoint, request schema, auth và error response.','/docs/api'],['AI Agents','Provider configuration, agent lifecycle và orchestration.','/docs/agents'],['Authentication','OAuth, session management, account và access policy.','/docs/authentication'],['MCP Integration','MCP transport, initialize, tools/list và connection security.','/docs/mcp'],['Observability','Structured logging, metrics, tracing và alerting.','/docs/observability'],['Deployment','Environment variables, secrets, staging và production release.','/docs/deployment']];return header('KNOWLEDGE BASE / 06','Documentation','Tài liệu kỹ thuật và hướng dẫn tích hợp. Các trang con là cấu trúc đề xuất; nội dung chi tiết đang được xây dựng.')+'<div class="notice">Tài liệu trong danh mục này chưa được publish thành các trang riêng. Liên kết hiện mở repository để theo dõi source và cập nhật.</div><div class="doc-list">'+docs.map(d=>'<a class="doc" href="https://github.com/OCodejs/ocodejs.github.io" target="_blank" rel="noreferrer"><strong>'+d[0]+'</strong><p>'+d[1]+'</p><span>'+d[2]+' ↗</span></a>').join('')+'</div><div style="height:14px"></div>'+panel('PROJECT LINKS','<div class="panel-body feed"><a href="https://github.com/OCodejs" target="_blank" rel="noreferrer">OCode.js organization ↗</a><a href="https://github.com/OCodejs/ocodejs.github.io" target="_blank" rel="noreferrer">Control Center source ↗</a><a href="https://github.com/OCodejs/ocodejs.github.io/blob/main/docs/control-api-staging.md" target="_blank" rel="noreferrer">Control API staging guide ↗</a><a href="https://github.com/zskbot/ocodejs-cli" target="_blank" rel="noreferrer">OCode.js CLI ↗</a></div>')}
-const renderers={overview,agents:agentView,api:apiView,auth:authView,mcp:mcpView,console:consoleView,docs:docsView,'service-registry':serviceRegistryView,providers:providersView,runtime:runtimeView};
+const renderers={overview,agents:agentView,api:apiView,auth:authView,mcp:mcpView,console:consoleView,docs:docsView,business:businessView,'service-registry':serviceRegistryView,providers:providersView,runtime:runtimeView};
 function registerNavigationItem(item){
  if(!item||typeof item.id!=='string'||!/^[a-z][a-z0-9-]*$/.test(item.id)||typeof item.label!=='string'||!item.label.trim())throw new TypeError('Navigation item requires a valid id and label');
  const entry={id:item.id,label:item.label.trim(),icon:String(item.icon||'◇'),group:String(item.group||'MORE').trim()||'MORE',onSelect:typeof item.onSelect==='function'?item.onSelect:null};
@@ -304,6 +301,13 @@ document.getElementById('connectionForm').addEventListener('submit',e=>{e.preven
 document.getElementById('globalSearch').addEventListener('input',e=>{const q=e.target.value.toLowerCase();viewRoot.querySelectorAll('.service,.tile,.doc,.table tbody tr,.feed-item,.log').forEach(el=>el.style.display=el.textContent.toLowerCase().includes(q)?'':'none')});
 renderNavigation();
 navigate('overview');
+</script>
+<script src="./autorun/workspace.js" defer></script>
+\n\n<script src="./github-workspace.js?v=1.0.0"></script>
+<script>
+if(window.OCodeNavigation&&typeof window.OCodeNavigation.registerItem==="function"){
+ window.OCodeNavigation.registerItem({id:"ecosystem-hub",label:"Ecosystem Hub",icon:"◇",group:"PLATFORM",onSelect:function(){window.location.assign("./ecosystem/");}});
+}
 </script>
 </body>
 </html>
